@@ -1,0 +1,2 @@
+-- RenameIndex
+ALTER INDEX "RecurrenceOccurrence_recurrence_status_date_idx" RENAME TO "RecurrenceOccurrence_recurrenceId_status_scheduledDate_idx";

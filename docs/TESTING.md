@@ -7,7 +7,7 @@ Para regras complexas e críticas seguir TDD: teste primeiro, executar para obse
 ## Camadas
 
 - **Vitest unitário:** regras de domínio sem banco: sinal/saldo, validação, agenda diária/semanal/mensal/personalizada, fim de mês e ano bissexto, seleção do último valor confirmado.
-- **Integração PostgreSQL:** migrations, FKs, unicidades, Decimal, confirmação idempotente concorrente, membership/escopo e agregações. Banco isolado para teste; sem credenciais de produção.
+- **Integração PostgreSQL:** migrations, FKs, unicidades, Decimal, confirmação idempotente concorrente, membership/escopo e agregações. Configure `TEST_DATABASE_URL` para um banco de teste dedicado; o setup não usa `DATABASE_URL` como fallback. Nunca use credenciais de produção.
 - **Playwright E2E:** duas contas no mesmo household veem dados compartilhados e atribuição do criador; usuários de households distintos não leem/alteram um ao outro; signup/convite, login/logout, lançamento e confirmação de recorrência.
 - **Build/lint/typecheck:** gates automatizados de CI e deploy, definidos na Fase 1.
 
@@ -15,7 +15,7 @@ Para regras complexas e críticas seguir TDD: teste primeiro, executar para obse
 
 - Receitas/despesas no intervalo e limites de datas; saldo acumulado; pendentes fora do cálculo.
 - Decimal sem erros de ponto flutuante e persistência/serialização monetária.
-- Criar/editar/excluir ou corrigir lançamento e autor.
+- Criar/editar/estornar lançamento e conferir autoria e motivo.
 - Recorrências em todas as frequências, data final, pausada/encerrada, fim de mês e ano bissexto.
 - Valor variável por ocorrência, sugestão do último valor efetivamente confirmado e preservação de histórico.
 - Repetir geração/confirmar concorrente: uma ocorrência e uma única transação.

@@ -47,3 +47,8 @@ Somente `Transaction` conta no saldo. Pendentes e ignoradas não contam. Total d
 - Definir estratégia de `updatedAt`/autor para edição de lançamentos e se é necessária tabela de auditoria imutável.
 - Validar FKs compostas e constraint do máximo de dois membros; se necessário usar transação serializável/lock ou trigger/migração SQL cuidadosamente documentada.
 - Revisar índices com `EXPLAIN` após consultas reais e antes de release.
+# Phase 3 recurrence invariants
+
+`Recurrence` describes the schedule and `RecurrenceOccurrence` stores civil-date forecasts. The recurrence row is locked during generation; the unique `(recurrenceId, scheduledDate)` key and transactional pointer advance make generation repeatable. The optional monthly anchor retains the original day across short months.
+
+Only a confirmed occurrence creates a `Transaction`. Its confirmation fields, transaction, and occurrence link are written atomically. `Transaction.occurrenceId` is unique. Skipped occurrences remain in history and are never converted into transactions. Database checks require positive suggested/default amounts, valid end dates and intervals, and complete confirmation metadata.

@@ -2,59 +2,93 @@
 
 ## Estado
 
-**Fase 0 — em revisão.** Documentação preparada; nenhuma funcionalidade implementada. Próxima transição: aprovação explícita do usuário para iniciar Fase 1.
+**Fase 4 concluida em 2026-12-09.** Fases 0 a 4 foram aprovadas pelo usuario. A Fase 5 esta em andamento; os gates de integracao e auditoria de dependencias ainda dependem de ambiente adequado.
 
-## Fase 0 — Planejamento e arquitetura
+## Fase 0 - Planejamento e arquitetura
 
 - [x] Analisar requisitos.
 - [x] Propor arquitetura e responsabilidades.
-- [x] Propor schema e regras financeiras.
-- [x] Propor autenticação, segurança e testes.
-- [x] Documentar UX, riscos e decisões em ADRs.
-- [x] Revisão/aprovação do usuário.
+- [x] Definir schema, regras financeiras, autenticacao, seguranca e testes.
+- [x] Registrar UX, riscos e decisoes em ADRs.
+- [x] Aprovacao do usuario em 2026-12-08.
 
-**Aceite:** decisões e riscos visíveis nos documentos; usuário revisa resumo antes de implementação.
+**Aceite:** concluida e aprovada.
 
-## Fase 1 — Fundação
+## Fase 1 - Fundacao
 
-Next.js App Router, TypeScript strict, Tailwind/shadcn, Prisma/PostgreSQL, migrations, autenticação, layout e household compartilhado. Configurar validação, testes e deploy local.
+Next.js App Router, TypeScript strict, Tailwind, Prisma/PostgreSQL, migrations, autenticacao e household compartilhado.
 
-**Aceite:** aplicação executa localmente; duas contas no mesmo núcleo compartilham acesso; núcleos diferentes isolados por testes; cadastro, convite e sessão protegidos.
+- [x] Configuracao Next.js 16.5.1, TypeScript strict e Tailwind.
+- [x] Schema Prisma 7, migrations iniciais e conexao PostgreSQL com TLS.
+- [x] Better Auth com sessoes PostgreSQL, confirmacao de email e recuperacao de senha.
+- [x] Criacao de household e convite de uso unico com lock transacional.
+- [x] Login, cadastro, confirmacao e reenvio de email integrados ao front e backend.
+- [x] Setup, dashboard inicial, testes unitarios, integracao e E2E.
+- [x] Aprovada e testada manualmente pelo usuario em 2026-12-09.
 
-## Fase 2 — Movimentações e categorias
+## Fase 2 - Movimentacoes e categorias
 
-CRUD de categorias e lançamentos, histórico, busca e filtros.
+- [x] CRUD de categorias por household; desativacao preserva referencias existentes.
+- [x] Criacao/edicao de receitas e despesas com Decimal e datas civis.
+- [x] Historico com busca, filtros e paginacao de 50 itens.
+- [x] Estorno auditavel com autor, instante e motivo; sem exclusao financeira.
+- [x] Autorizacao no servidor e isolamento por household.
+- [x] Testes unitarios, integracao PostgreSQL e E2E.
+- [x] Aprovada e testada manualmente pelo usuario em 2026-12-09.
 
-**Aceite:** validações e autorização servidor, Decimal correto, histórico consistente e testes de integração/E2E.
+**Aceite:** validacoes/autorizacao no servidor, valores Decimal, historico consistente e testes aprovados.
 
-## Fase 3 — Recorrências
+## Fase 3 - Recorrencias - concluida em 2026-12-09
 
-Programações e ocorrências, frequências, geração repetível, valor variável/sugerido, confirmar/pular/pausar/encerrar.
+- [x] Criar recorrencias diarias, semanais, mensais e por intervalo de dias.
+- [x] Preservar ancora mensal e ajustar ao ultimo dia dos meses curtos.
+- [x] Gerar ocorrencias repetivelmente com lock de linha, horizonte limitado e chave unica por data.
+- [x] Confirmar com valor sugerido ou variavel; criacao da transacao e confirmacao atomicas.
+- [x] Ignorar ocorrencias sem criar transacao; pausar, retomar e encerrar programacoes.
+- [x] Preservar historico confirmado e ignorado.
+- [x] Aplicar constraints e indice da agenda na migration PostgreSQL.
+- [x] Testes unitarios de calendario, integracao de retry/concorrencia e E2E do fluxo.
 
-**Aceite:** ocorrências e transações únicas sob retries/concorrência; histórico preservado; casos de calendário cobertos.
+**Aceite:** ocorrencias e transacoes unicas sob retries/concorrencia; historico preservado; casos de calendario cobertos. Testes unitarios (13), integracao PostgreSQL (11) e E2E (8) aprovados; build, lint e typecheck aprovados.
 
-## Fase 4 — Dashboard
+## Fase 4 - Dashboard
 
-Indicadores, gráficos, filtros e histórico recente com interface responsiva.
+- [x] Indicadores mensais de receitas, despesas e resultado liquido.
+- [x] Filtro por mes com limites de datas civis e navegacao entre meses.
+- [x] Grafico semanal de entradas e saidas, responsivo e acessivel.
+- [x] Historico recente limitado a oito lancamentos nao estornados.
+- [x] Agregacao PostgreSQL escopada ao household e calculada com Decimal.
+- [x] Ocorrencias pendentes/ignoradas e lancamentos estornados excluidos dos totais.
+- [x] Testes unitarios de aritmetica Decimal/buckets e integracao PostgreSQL comparando os agregados com dados-base.
+- [x] Build, typecheck e lint aprovados.
 
-**Aceite:** agregações conferem com dados-base e pendências não entram no saldo.
+**Aceite:** agregacoes conferem com dados-base e ocorrencias pendentes/ignoradas nao entram no resultado. Validado por testes de dominio e integracao PostgreSQL.
 
-## Fase 5 — Segurança e qualidade
+## Fase 5 - Seguranca e qualidade (em andamento)
 
-Auditoria de permissões, E2E, regressão, performance de consultas e revisão de UX mobile.
+- [x] Revisar escopo por household nos casos de uso, sessao e autorizacao nas Server Actions.
+- [x] Adicionar CSP e revisar cabecalhos de seguranca; CSP atual ainda permite scripts e estilos inline por compatibilidade com a renderizacao.
+- [x] Persistir rate limits de login, cadastro, recuperacao e reenvio de confirmacao em producao.
+- [x] Exigir HTTPS, TLS PostgreSQL e SMTP completo em producao.
+- [x] Corrigir textos corrompidos e revisar navegacao mobile, foco visivel, alvos de toque e filtros em telas estreitas.
+- [x] Concentrar atalhos no dashboard e criar movimentacoes/categorias em modais sem trocar de pagina.
+- [x] Typecheck, lint e testes unitarios: 15 testes aprovados. Build de producao aprovado com variaveis HTTPS/SMTP de verificacao.
+- [ ] Reexecutar integracao PostgreSQL com TEST_DATABASE_URL isolada. A tentativa com DATABASE_URL atual retornou EACCES ao gravar registros.
+- [ ] Executar E2E apos liberar o banco de testes.
+- [ ] Medir latencia das consultas e rotas com o banco de teste, separando tempo de desenvolvimento/build do tempo de producao.
+- [ ] Executar auditoria npm quando o registry estiver acessivel.
 
-**Aceite:** sem falha crítica conhecida; cobertura dos fluxos críticos e autorização em todos os casos de uso.
+**Aceite:** sem falha critica conhecida; testes de integracao e E2E aprovados para fluxos criticos e autorizacao; dependencias auditadas. A fase nao deve ser marcada concluida antes desses itens.
 
-## Fase 6 — Deploy
+## Fase 6 - Deploy
 
-Configurar Vercel, PostgreSQL, secrets, pooling, migrations de produção e smoke checks.
+Configurar Vercel, PostgreSQL, secrets, pooling, migrations de producao e smoke checks.
 
-**Aceite:** aplicação publicada; `prisma migrate deploy`, TLS, backup/restauração e smoke test validados.
+**Aceite:** aplicacao publicada; migrations, TLS, backup/restauracao e smoke test validados.
 
-## Dependências anteriores à implementação
+## Dependencias pendentes antes de producao
 
-- Aprovação deste planejamento.
-- Selecionar provedor PostgreSQL com pooling e TLS compatíveis com Vercel.
-- Configurar email/domínio de envio e recuperação de senha.
-- Decidir política de convite do segundo membro e saldo de abertura.
-- Fixar versões suportadas e revisar opções atuais do provedor de autenticação.
+- Confirmar PostgreSQL gerenciado com TLS/pooling adequados ao ambiente de deploy.
+- Validar confirmacao e recuperacao de senha por SMTP com destinatario real.
+- Configurar e exercitar backups/restauracao e definir RPO/RTO.
+- Completar auditoria de dependencias e validar rate limiting em multiplas instancias.

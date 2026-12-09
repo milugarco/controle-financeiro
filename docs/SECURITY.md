@@ -1,29 +1,25 @@
 # Segurança
 
-## Modelo de ameaça resumido
+## Controles implementados
 
-Dados financeiros são privados por household. Ameaças prioritárias: acesso cruzado por IDOR, sessão roubada, abuso de autenticação/convites, XSS/CSRF, vazamento de segredos, logs excessivos, SQL injection e indisponibilidade/exaustão do banco.
+- Rotas privadas e Server Actions resolvem a sessão no servidor e derivam o household pelo usuário autenticado. Consultas e alterações financeiras usam esse escopo; IDs recebidos do cliente não autorizam acesso por si só.
+- Entradas de categorias, movimentações, recorrências e convites são verificadas no servidor. Valores monetários usam `Prisma.Decimal`; datas financeiras são tratadas como datas civis.
+- SQL para locks de recorrência e convites usa `Prisma.sql` com parâmetros. Tokens de convite são aleatórios, armazenados como SHA-256, expiram em três dias e só podem ser usados uma vez.
+- Better Auth aplica limites persistidos no PostgreSQL em produção para login, cadastro, recuperação de senha e reenvio de confirmação. Em desenvolvimento, armazenamento em memória pode ser usado quando a confirmação por email está desativada.
+- Cookies do Better Auth usam `HttpOnly` e `SameSite=Lax` por padrão; cookies seguros são habilitados em produção. A aplicação só confia na URL de autenticação configurada.
+- Produção exige URL de autenticação HTTPS, conexão PostgreSQL com `sslmode=require` ou `verify-full` e configuração completa de SMTP.
+- Cabeçalhos incluem CSP, `X-Content-Type-Options`, `Referrer-Policy`, proteção contra frames, `Permissions-Policy` e HSTS em produção.
+- A CSP restringe origens a `self`, desativa objetos e limita formulários e frames. Para compatibilidade com a renderização atual do Next.js, `script-src` e `style-src` permitem inline; isso reduz a proteção contra XSS em comparação com uma CSP por nonce e permanece como melhoria para a etapa de release.
+- O email é enviado por SMTP com TLS obrigatório, salvo SMTPS na porta 465. Senhas, tokens e valores financeiros não são escritos pela aplicação em logs operacionais.
 
-## Controles obrigatórios
+## Itens que ainda dependem do ambiente de produção
 
-- Autenticar no servidor em cada operação privada; nunca confiar em household ID vindo do cliente.
-- Derivar membership da identidade autenticada e aplicar escopo household em leitura e escrita. Testar usuário sem household, membro autorizado e usuário de outro household.
-- Zod no limite servidor, autorização no caso de uso, consultas parametrizadas via Prisma; não construir SQL inseguro com concatenação.
-- Cookies HttpOnly, Secure em produção, SameSite adequado; proteção CSRF coerente com as mutações e configuração do provedor de auth. Não assumir que Server Actions tornam autorização dispensável.
-- Rate limit para login, signup, convite, recuperação de senha e endpoints caros; em serverless, usar armazenamento distribuído/serviço compatível, nunca memória local como controle efetivo.
-- Hash de senha e tokens de recuperação/convite com algoritmo seguro, expiração, uso único e armazenamento de token não reversível quando aplicável.
-- Headers de segurança (CSP ajustada à aplicação, frame protection, content type, referrer policy e HSTS em produção); evitar HTML não confiável.
-- Segredos apenas em variáveis privadas do ambiente. `.env.example` contém nomes/placeholders, nunca credenciais. Nenhum segredo em `NEXT_PUBLIC_*`.
-- TLS obrigatório do app ao PostgreSQL e integrações; verificar configuração do provedor.
-- Logs operacionais mínimos: sem senha, token, cookie, observações ou descrição/valor de movimentações. Erros públicos genéricos; detalhes apenas em logs protegidos sem payload sensível.
-- Dependências fixadas/lockfile, revisão de atualizações e auditoria antes de release.
-- Backups automáticos com retenção e teste periódico de restauração; definir RPO/RTO e controlar acesso aos backups.
-- PostgreSQL serverless com pooler/limites adequados, conexões curtas e cliente reutilizado por instância.
+- Confirmar SMTP com destinatário real e monitorar falhas sem registrar tokens ou payloads sensíveis.
+- Configurar PostgreSQL gerenciado, pooler, backups, retenção, RPO/RTO e testar restauração.
+- Verificar rate limiting compartilhado para múltiplas instâncias, TLS do provedor, rotação de segredos e privilégios de banco.
+- Revisar revogação de todas as sessões após troca de senha e executar um teste de segurança do deploy.
+- Avaliar uma CSP por nonce com renderização dinâmica e medir o impacto de desempenho antes de adotá-la.
 
-## Sessões e contas
+## Revisão antes de release
 
-Proposta de Better Auth com sessões armazenadas no banco, email verificado, recuperação por email de token único e expiração. Confirmar opções atuais de cookie, hash, rotação/revogação de sessão e limitação de tentativas antes de implementação. Após troca de senha, permitir revogar sessões ativas. Cadastro/convite deve impedir enumeração de email quando aplicável.
-
-## Revisão de release
-
-Revisar autorização em todos os casos de uso, IDOR entre households, CSRF/XSS, rate limit distribuído, cookies, headers, variáveis, logs, dependências, migrations, TLS, pooling, backup/restauração e configuração de deploy. Falhas críticas bloqueiam release.
+Validar isolamento entre households, sessões/cookies, validação e autorização no servidor, limites de requisição, segredos, dependências, logs, backups/restauração, TLS, migrations e fluxos críticos. Não liberar diante de falha crítica conhecida.

@@ -1,6 +1,6 @@
 # ADR 0001: Aplicação modular Next.js e limites de domínio
 
-- Estado: Proposto
+- Estado: Aceito
 - Data: 2026-12-08
 
 ## Contexto

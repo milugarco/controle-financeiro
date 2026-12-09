@@ -19,24 +19,51 @@ enum InvitationStatus {
   EXPIRED
 }
 
+enum FinancialType {
+  INCOME
+  EXPENSE
+}
+
+enum RecurrenceFrequency {
+  DAILY
+  WEEKLY
+  MONTHLY
+  CUSTOM
+}
+
+enum RecurrenceStatus {
+  ACTIVE
+  PAUSED
+  ENDED
+}
+
+enum OccurrenceStatus {
+  PENDING
+  CONFIRMED
+  SKIPPED
+}
+
 model User {
-  id            String            @id
+  id            String                 @id @default(uuid())
   name          String
-  email         String            @unique
-  emailVerified Boolean           @default(false)
+  email         String                 @unique
+  emailVerified Boolean                @default(false)
   image         String?
-  createdAt     DateTime          @default(now()) @db.Timestamptz(3)
-  updatedAt     DateTime          @updatedAt @db.Timestamptz(3)
+  createdAt     DateTime               @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime               @updatedAt @db.Timestamptz(3)
   sessions      Session[]
   accounts      Account[]
   membership    HouseholdMember?
-  invitations   Invitation[]      @relation("InvitationCreator")
+  invitations   Invitation[]           @relation("InvitationCreator")
+  transactions  Transaction[]          @relation("TransactionCreator")
+  voidedTransactions Transaction[]      @relation("TransactionVoider")
+  confirmations RecurrenceOccurrence[] @relation("OccurrenceConfirmer")
 
   @@map("user")
 }
 
 model Session {
-  id        String   @id
+  id        String   @id @default(uuid())
   expiresAt DateTime @db.Timestamptz(3)
   token     String   @unique
   createdAt DateTime @default(now()) @db.Timestamptz(3)
@@ -51,7 +78,7 @@ model Session {
 }
 
 model Account {
-  id                    String    @id
+  id                    String    @id @default(uuid())
   accountId             String
   providerId            String
   userId                String
@@ -71,7 +98,7 @@ model Account {
 }
 
 model Verification {
-  id         String   @id
+  id         String   @id @default(uuid())
   identifier String
   value      String
   expiresAt  DateTime @db.Timestamptz(3)
@@ -82,23 +109,35 @@ model Verification {
   @@map("verification")
 }
 
+model RateLimit {
+  id          String @id @default(uuid())
+  key         String @unique
+  count       Int
+  lastRequest BigInt
+
+  @@map("rateLimit")
+}
+
 model Household {
-  id          String            @id @default(uuid()) @db.Uuid
-  name        String            @db.VarChar(80)
-  createdAt   DateTime          @default(now()) @db.Timestamptz(3)
-  updatedAt   DateTime          @updatedAt @db.Timestamptz(3)
-  members     HouseholdMember[]
-  invitations Invitation[]
+  id           String            @id @default(uuid()) @db.Uuid
+  name         String            @db.VarChar(80)
+  createdAt    DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime          @updatedAt @db.Timestamptz(3)
+  members      HouseholdMember[]
+  invitations  Invitation[]
+  categories   Category[]
+  transactions Transaction[]
+  recurrences  Recurrence[]
 }
 
 model HouseholdMember {
-  id          String       @id @default(uuid()) @db.Uuid
-  householdId String       @db.Uuid
-  userId      String       @unique
+  id          String        @id @default(uuid()) @db.Uuid
+  householdId String        @db.Uuid
+  userId      String        @unique
   role        HouseholdRole @default(MEMBER)
-  joinedAt    DateTime     @default(now()) @db.Timestamptz(3)
-  household   Household    @relation(fields: [householdId], references: [id], onDelete: Restrict)
-  user        User         @relation(fields: [userId], references: [id], onDelete: Restrict)
+  joinedAt    DateTime      @default(now()) @db.Timestamptz(3)
+  household   Household     @relation(fields: [householdId], references: [id], onDelete: Restrict)
+  user        User          @relation(fields: [userId], references: [id], onDelete: Restrict)
 
   @@unique([householdId, userId])
   @@index([householdId])
@@ -117,4 +156,92 @@ model Invitation {
   createdBy   User             @relation("InvitationCreator", fields: [createdById], references: [id], onDelete: Restrict)
 
   @@index([householdId, status, expiresAt])
+}
+
+model Category {
+  id             String        @id @default(uuid()) @db.Uuid
+  householdId    String        @db.Uuid
+  name           String        @db.VarChar(60)
+  normalizedName String        @db.VarChar(60)
+  type           FinancialType
+  isActive       Boolean       @default(true)
+  createdAt      DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime      @updatedAt @db.Timestamptz(3)
+  household      Household     @relation(fields: [householdId], references: [id], onDelete: Restrict)
+  transactions   Transaction[]
+  recurrences    Recurrence[]
+
+  @@unique([householdId, id])
+  @@unique([householdId, type, normalizedName])
+  @@index([householdId, type, isActive])
+}
+
+model Transaction {
+  id           String                @id @default(uuid()) @db.Uuid
+  householdId  String                @db.Uuid
+  description  String                @db.VarChar(120)
+  amount       Decimal               @db.Decimal(14, 2)
+  type         FinancialType
+  occurredOn   DateTime              @db.Date
+  notes        String?               @db.VarChar(1000)
+  categoryId   String                @db.Uuid
+  createdById  String
+  occurrenceId String?               @unique @db.Uuid
+  voidedAt     DateTime?             @db.Timestamptz(3)
+  voidedById   String?
+  voidReason   String?               @db.VarChar(250)
+  createdAt    DateTime              @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime              @updatedAt @db.Timestamptz(3)
+  household    Household             @relation(fields: [householdId], references: [id], onDelete: Restrict)
+  category     Category              @relation(fields: [householdId, categoryId], references: [householdId, id], onDelete: Restrict)
+  createdBy    User                  @relation("TransactionCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  voidedBy     User?                 @relation("TransactionVoider", fields: [voidedById], references: [id], onDelete: Restrict)
+  occurrence   RecurrenceOccurrence? @relation(fields: [occurrenceId], references: [id], onDelete: Restrict)
+
+  @@index([householdId, occurredOn(sort: Desc)])
+  @@index([householdId, type, occurredOn])
+  @@index([householdId, categoryId, occurredOn])
+}
+
+model Recurrence {
+  id               String                 @id @default(uuid()) @db.Uuid
+  householdId      String                 @db.Uuid
+  description      String                 @db.VarChar(120)
+  defaultAmount    Decimal                @db.Decimal(14, 2)
+  type             FinancialType
+  categoryId       String                 @db.Uuid
+  startsOn         DateTime               @db.Date
+  endsOn           DateTime?              @db.Date
+  nextDueDate      DateTime               @db.Date
+  frequency        RecurrenceFrequency
+  intervalDays     Int?
+  monthlyAnchorDay Int?
+  status           RecurrenceStatus       @default(ACTIVE)
+  createdAt        DateTime               @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime               @updatedAt @db.Timestamptz(3)
+  household        Household              @relation(fields: [householdId], references: [id], onDelete: Restrict)
+  category         Category               @relation(fields: [householdId, categoryId], references: [householdId, id], onDelete: Restrict)
+  occurrences      RecurrenceOccurrence[]
+
+  @@index([householdId, status, nextDueDate])
+}
+
+model RecurrenceOccurrence {
+  id              String           @id @default(uuid()) @db.Uuid
+  recurrenceId    String           @db.Uuid
+  scheduledDate   DateTime         @db.Date
+  status          OccurrenceStatus @default(PENDING)
+  suggestedAmount Decimal          @db.Decimal(14, 2)
+  confirmedAmount Decimal?         @db.Decimal(14, 2)
+  confirmedById   String?
+  confirmedAt     DateTime?        @db.Timestamptz(3)
+  createdAt       DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime         @updatedAt @db.Timestamptz(3)
+  recurrence      Recurrence       @relation(fields: [recurrenceId], references: [id], onDelete: Restrict)
+  confirmedBy     User?            @relation("OccurrenceConfirmer", fields: [confirmedById], references: [id], onDelete: Restrict)
+  transaction     Transaction?
+
+  @@unique([recurrenceId, scheduledDate])
+  @@index([recurrenceId, status, scheduledDate])
+  @@index([status, scheduledDate])
 }

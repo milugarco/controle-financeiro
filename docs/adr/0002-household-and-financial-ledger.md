@@ -1,6 +1,6 @@
 # ADR 0002: Household e livro de movimentações confirmadas
 
-- Estado: Proposto
+- Estado: Aceito
 - Data: 2026-12-08
 
 ## Contexto

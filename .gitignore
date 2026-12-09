@@ -1,5 +1,7 @@
 node_modules/
 .next/
+.next-build/
+.next-e2e/
 /out/
 /build/
 /dist/
@@ -11,4 +13,6 @@ node_modules/
 !.env.example
 src/generated/prisma/
 *.log
+*.tsbuildinfo
 .vercel/
+.env.example

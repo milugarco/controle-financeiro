@@ -36,7 +36,7 @@ if (process.env.NODE_ENV === "production") {
 }
 
 const nextConfig: NextConfig = {
-  distDir: process.env.NEXT_DIST_DIR ?? (process.env.NODE_ENV === "production" ? ".next-build" : ".next"),
+  distDir: process.env.NEXT_DIST_DIR ?? ".next",
   poweredByHeader: false,
   allowedDevOrigins: [...new Set(allowedDevOrigins)],
   async headers() {

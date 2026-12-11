@@ -1,54 +1,52 @@
-# Modelo de dados inicial
+# Banco de dados
 
-Este é o contrato conceitual para revisar na Fase 0, não uma migration. O schema final deve ser validado com a versão Prisma selecionada e implementado por migrations versionadas. IDs UUID; valores monetários `Decimal`; datas financeiras `DATE`; timestamps de auditoria UTC.
+O contrato implementado está em [`prisma/schema.prisma`](../prisma/schema.prisma). O PostgreSQL é a fonte de verdade; alterações de esquema são migrations versionadas em `prisma/migrations`.
 
 ## Entidades
 
-| Entidade | Responsabilidade e restrições principais |
-|---|---|
-| User | Identidade de autenticação; email normalizado único. Credenciais/sessões mantidas conforme schema do provedor. |
-| Household | Núcleo compartilhado; nome e timestamps. |
-| HouseholdMember | Associação User–Household, papel mínimo e estado. `userId` único para limitar um núcleo por usuário; `@@unique([householdId,userId])`; limite de duas associações precisa de transação/constraint adicional, não pode ser garantido por índice simples. |
-| Category | Categoria pertencente ao household, tipo `INCOME` ou `EXPENSE`, nome e estado ativo. Unicidade do nome normalizado por household/tipo; categorias referenciadas não são apagadas, apenas desativadas. |
-| Transaction | Lançamento efetivo: household, descrição, `Decimal(14,2)`, tipo, data civil, observações, category, `createdBy`, timestamps e opcional `occurrenceId` único. |
-| Recurrence | Configuração: household, descrição, valor padrão `Decimal(14,2)`, tipo, categoria, data inicial/final, próxima data, frequência (`DAILY`, `WEEKLY`, `MONTHLY`, `CUSTOM`), intervalo em dias para CUSTOM, ativa/pausada/encerrada, âncora de dia mensal e timestamps. |
-| RecurrenceOccurrence | Ocorrência individual: recurrence, data programada, estado (`PENDING`, `CONFIRMED`, `SKIPPED`), valor sugerido/efetivo `Decimal(14,2)`, timestamps e autor da confirmação. Unique `(recurrenceId, scheduledDate)`. |
-| Invitation (proposta) | Token de convite armazenado como hash, household, email alvo opcional, expiração, uso e criador; único e de uso único. |
+| Entidade | Dados e garantias |
+| --- | --- |
+| `User`, `Session`, `Account`, `Verification`, `RateLimit` | Identidade e armazenamento Better Auth. Sessões ficam no PostgreSQL. `Session` possui os campos de sessão previstos pelo provedor. |
+| `Household`, `HouseholdMember` | Núcleo financeiro e associação de usuário. Cada usuário possui no máximo uma associação; o papel é `OWNER` ou `MEMBER`. |
+| `Invitation` | Convite de uso único. O token é armazenado como hash e possui estado, expiração, data de aceite e autor. |
+| `Category` | Categoria do núcleo, tipo, nome normalizado e estado ativo. Categorias do sistema dão suporte ao saldo transportado. |
+| `Transaction` | Movimentação efetiva: descrição, tipo, `Decimal(14,2)`, data civil, categoria e autor. Estorno é marcado com autor, instante e motivo; o registro não é excluído. Pode referenciar uma ocorrência recorrente ou fechamento mensal. |
+| `Recurrence` | Regra recorrente com valor padrão decimal, tipo, categoria, datas civis, frequência, âncora mensal e estado. |
+| `RecurrenceOccurrence` | Instância programada com data, estado e valores sugerido/confirmado. A combinação recorrência/data é única. |
+| `MonthClose` | Fechamento único por núcleo e mês, saldo decimal, autor e instante. Pode referenciar a movimentação automática de transporte. |
+| `AuditLog` | Evento do núcleo com ação, módulo, entidade, autor, instante e snapshots JSON opcionais antes/depois. |
 
-## Integridade e isolamento
+## Invariantes financeiras
 
-- Transações carregam `householdId`; consultas/mutações sempre filtram por ele, derivado da sessão no servidor.
-- Usar FKs compostas onde suportadas pelo desenho Prisma para impedir combinar categoria/membro/recorrência de outro household. Por exemplo, categoria expõe unicidade `(householdId,id)` e transação referencia `(householdId,categoryId)`; recorrência/ocorrência seguem mesma estratégia. Validar ergonomia do schema Prisma na implementação.
-- `createdBy` deve ser membro do mesmo household. A checagem de membership ocorre na aplicação em todas as mutações; FK composta pode reforçá-la.
-- Transação gerada por ocorrência tem `occurrenceId` único e a confirmação cria/atualiza ambos numa única transação. Isso impede duplicidade mesmo em retry concorrente.
-- Evitar hard delete de movimentações confirmadas; corrigir por edição auditável inicialmente, e avaliar trilha de auditoria formal antes de produção. Nunca excluir histórico ao editar/encerrar recorrência.
-- Valores positivos em armazenamento; o campo `type` determina o sinal na agregação. Currency fixa BRL nesta primeira versão, documentada no domínio; considerar coluna currency só se houver requisito multi-moeda.
+- Valores persistidos são positivos e `Decimal`; o tipo indica receita ou despesa. Conversões para texto preservam duas casas decimais.
+- Datas financeiras usam PostgreSQL `DATE` e representam dias civis. Timestamps de autoria e auditoria são `TIMESTAMPTZ`.
+- Movimentações pertencem a um núcleo e uma categoria do mesmo núcleo. Consultas e comandos recebem o núcleo derivado da sessão no servidor.
+- Confirmação de uma ocorrência, criação da movimentação e atualização da ocorrência acontecem na mesma transação. `occurrenceId` é único.
+- Geração recorrente usa lock, chave única por data e inserção repetível, protegendo contra retries e concorrência.
+- Estorno preserva a movimentação e armazena o autor, o instante e o motivo.
+- Fechamento mensal é único por `(householdId, closedMonth)`, só fecha meses anteriores ao atual e bloqueia mutações retroativas. Saldo positivo cria receita automática no primeiro dia do mês seguinte; saldo negativo cria despesa pelo valor absoluto; saldo zero não cria movimentação.
+- Fechamento e movimentação transportada são gravados atomicamente. Meses com recorrências pendentes ou ainda não geradas não podem ser fechados.
 
-## Índices iniciais
+## Trilha de auditoria
 
-- `HouseholdMember(userId)` unique e `(householdId,userId)` unique.
-- `Category(householdId,type,isActive)` e unique no nome normalizado dentro do household/tipo.
-- `Transaction(householdId,occurredOn desc)`, `(householdId,categoryId,occurredOn)`, `(householdId,type,occurredOn)`; índices devem ser refinados com consultas observadas.
-- `Recurrence(householdId,status,nextDueDate)` para fila de próximas ocorrências.
-- `RecurrenceOccurrence(recurrenceId,scheduledDate)` unique e `(householdId,status,scheduledDate)` para agenda/dashboard.
-- FKs com política explícita de exclusão; household e registros financeiros não devem cascade-delete de modo acidental.
+`AuditLog` é escopado por `householdId`; cada registro referencia o autor por `actorId`. O acesso à tela `/history` é validado no servidor e exclusivo ao papel `OWNER`. A tela consulta o mês atual por padrão, aceita navegação mensal e intervalo de datas e limita cada página de consulta.
 
-## Regras temporais e idempotência
+As ações persistidas cobrem criação/edição/estorno de movimentações, criação/edição/ativação de categorias, edição e transições de recorrências, confirmação/ignorar de ocorrências e fechamento mensal. Os snapshots monetários são strings decimais e não incluem observações livres. As ações de escrita são inseridas junto à transação de domínio.
 
-Datas do negócio em `DATE`, sem meia-noite UTC. A ocorrência mensal mantém a âncora original e ajusta para último dia do mês curto; a próxima data é calculada da âncora, evitando deriva. Ocorrência idempotente por `(recurrenceId, scheduledDate)`; gerador pode executar mais de uma vez em paralelo. Horizonte de pré-geração é uma configuração operacional, não semântica financeira.
+Login e sessões não são registrados como eventos de auditoria. A migration `20261211170000_remove_login_audit` apaga eventos antigos do módulo `AUTHENTICATION` e remove `LOGIN_SUCCEEDED` do enum.
 
-## Semântica de saldo
+As relações de núcleo e autor usam `RESTRICT` para evitar que uma exclusão apague o histórico relacionado. A aplicação só oferece inserção e leitura dos eventos; não há fluxo de edição da trilha.
 
-Somente `Transaction` conta no saldo. Pendentes e ignoradas não contam. Total do intervalo = receitas confirmadas menos despesas confirmadas no intervalo. Saldo acumulado = saldo de abertura (proposto como zero) mais todas as transações confirmadas até o limite superior. Ocorrência confirmada e sua transação são representações ligadas do mesmo evento e jamais devem ser somadas em separado.
+## Índices e restrições principais
 
-## Questões para implementação
+- Categoria: unicidade de nome normalizado por núcleo e tipo; índice por núcleo, tipo e estado ativo.
+- Movimentação: índices por núcleo/data, núcleo/tipo/data e núcleo/categoria/data.
+- Recorrência: índice por núcleo/estado/próxima data.
+- Ocorrência: unicidade por recorrência/data programada e índices para agenda/estado.
+- Fechamento: unicidade por núcleo/mês e índice por núcleo/instante.
+- Auditoria: paginação por núcleo/instante/ID e consulta por núcleo/autor/instante.
+- Convite: hash de token único e índice por núcleo/estado/expiração.
 
-- Validar `Decimal(14,2)` como limite de domínio antes da migration; rejeitar valores fora do alcance no servidor.
-- Definir estratégia de `updatedAt`/autor para edição de lançamentos e se é necessária tabela de auditoria imutável.
-- Validar FKs compostas e constraint do máximo de dois membros; se necessário usar transação serializável/lock ou trigger/migração SQL cuidadosamente documentada.
-- Revisar índices com `EXPLAIN` após consultas reais e antes de release.
-# Phase 3 recurrence invariants
+## Migrations
 
-`Recurrence` describes the schedule and `RecurrenceOccurrence` stores civil-date forecasts. The recurrence row is locked during generation; the unique `(recurrenceId, scheduledDate)` key and transactional pointer advance make generation repeatable. The optional monthly anchor retains the original day across short months.
-
-Only a confirmed occurrence creates a `Transaction`. Its confirmation fields, transaction, and occurrence link are written atomically. `Transaction.occurrenceId` is unique. Skipped occurrences remain in history and are never converted into transactions. Database checks require positive suggested/default amounts, valid end dates and intervals, and complete confirmation metadata.
+As migrations são aplicadas em ordem cronológica com `npm run db:deploy`. O conjunto atual cobre fundação, ledger e estorno, invariantes de recorrência, deploy, fechamento mensal, auditoria e remoção de eventos de login. Para desenvolvimento de esquema, use `npm run db:migrate`; não substitua migrations por `prisma db push` em produção.

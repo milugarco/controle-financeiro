@@ -1,84 +1,61 @@
-# Arquitetura proposta
+# Arquitetura implementada
 
-## Escopo e contexto
+## Visão geral
 
-Aplicação web responsiva para duas pessoas compartilharem um núcleo financeiro. Um único projeto Next.js implantado na Vercel atende à escala prevista e reduz operação distribuída. PostgreSQL é a fonte de verdade. O navegador é não confiável; autorização e validação acontecem no servidor.
+Aplicação web Next.js 16 App Router, TypeScript strict e React 19. O PostgreSQL é a fonte de verdade, Prisma 7 acessa o banco e Better Auth gerencia cadastro, email, sessões e recuperação de senha. A Vercel é o destino previsto para hospedagem.
 
-## Camadas
+O navegador é não confiável. Páginas privadas e Server Actions obtêm a sessão no servidor, derivam o núcleo por `HouseholdMember` e aplicam validação e escopo de núcleo antes de chamar os serviços de aplicação. IDs do cliente selecionam recursos, mas nunca autorizam o acesso.
 
-- **Presentation:** páginas/layouts App Router e componentes React; formulários com React Hook Form/Zod. Sem acesso direto ao banco.
-- **Application:** casos de uso, autorização contextual, coordenação transacional e políticas de entrada/saída.
-- **Domain:** entidades e regras puras de saldo, ciclo de vida de ocorrência, datas de recorrência e valores.
-- **Infrastructure:** Prisma, repositórios, adaptador de autenticação, email, rate limiting e integrações.
-
-Server Actions ou Route Handlers finos são portas de entrada, não locais para regras financeiras. Validam payload com Zod, resolvem a sessão, derivam o household no servidor e invocam casos de uso. A escolha entre Actions e Route Handlers será feita por fluxo na Fase 1; evitar duplicar endpoints para a mesma operação.
-
-## Módulos e estrutura planejada
+## Módulos e responsabilidades
 
 ```text
 src/
-  app/                         # rotas, layouts, handlers de borda
+  app/                         # rotas, layouts e metadata do Next.js
+  components/                  # componentes compartilhados, incluindo tema
+  lib/                         # auth, env, email, pool PostgreSQL e Prisma
   modules/
-    auth/{domain,application,infrastructure,presentation}/
-    households/{domain,application,infrastructure,presentation}/
-    transactions/{domain,application,infrastructure,presentation}/
-    recurrences/{domain,application,infrastructure,presentation}/
-    categories/{domain,application,infrastructure,presentation}/
-    dashboard/{domain,application,infrastructure,presentation}/
-  shared/                      # validação, tipos utilitários e componentes comuns
-prisma/                        # schema e migrations versionadas
+    auth/                      # formulários de autenticação
+    households/                # associação, criação e convites
+    transactions/              # categorias, ledger e períodos bloqueados
+    recurrences/               # calendário, regras e ocorrências
+    dashboard/                 # agregações, fechamento e apresentação
+    audit/                     # consultas e apresentação de auditoria
+prisma/                        # schema PostgreSQL e migrations
 tests/{unit,integration,e2e}/
 docs/adr/
 ```
 
-Manter módulos coesos; não criar abstrações genéricas sem necessidade demonstrada.
+As regras de domínio e coordenação de operações ficam em módulos de aplicação/domínio. Server Actions são adaptadores de entrada; não consultam Prisma diretamente. Consultas são escopadas no servidor e operações dependentes usam transações Prisma.
 
-## Direção de UX
+## Ledger e datas
 
-Interface mobile-first em pt-BR, moeda BRL e datas `DD/MM/AAAA`. No celular, navegação inferior para Início, Movimentações, Programadas e Categorias, com ação destacada para novo lançamento; no desktop, sidebar e conteúdo principal. Formulários curtos e estados claros de carregamento, erro e vazio. Distinguir visualmente realizado e pendente sem depender apenas de cor. O dashboard prioriza saldo, receitas, despesas e próximas movimentações; gráficos complementam os indicadores.
+- Valores monetários usam `Prisma.Decimal` e `Decimal(14,2)` no PostgreSQL; nunca `float`.
+- Movimentações e datas de recorrência usam datas civis (`DATE`). Timestamps técnicos são instantes UTC.
+- A movimentação é a fonte contabilizada. Ocorrências pendentes ou ignoradas não entram no saldo.
+- Uma confirmação recorrente liga a ocorrência à única transação correspondente. Locks e constraints tornam geração e confirmação seguras contra repetição concorrente.
+- Estorno preserva o registro original, autor, instante e motivo.
+- O fechamento mensal usa lock do núcleo, é único por núcleo/mês e atômico. O saldo positivo é transportado como receita; o negativo como despesa. O transporte é associado a `MonthClose` e o período fechado não aceita alteração.
 
-## Contratos essenciais
+## Autenticação, núcleos e email
 
-- Toda consulta ou alteração privada obtém `userId` da sessão validada e deriva a associação ativa ao household no servidor.
-- IDs enviados pelo cliente selecionam recursos, mas nunca conferem autoridade. Toda leitura e mutação também filtra/valida o household.
-- Toda transação confirmada pertence ao household, registra o usuário criador e uma categoria válida do mesmo household.
-- Uma ocorrência pertence a uma recorrência e possui chave única por recorrência/data programada.
-- Confirmação de ocorrência, criação da movimentação contabilizada e transição de estado ocorrem atomicamente.
+Better Auth persiste usuários, sessões, contas, verificações e rate limits no PostgreSQL. Cookies de sessão seguem os padrões do Better Auth e ficam seguros em produção. O núcleo ativo é obtido pelo usuário autenticado; associação e papel são validados no servidor.
 
-## Semântica financeira
+Emails de confirmação e recuperação usam SMTP configurado por ambiente. Produção requer URL HTTPS, PostgreSQL com TLS e configuração SMTP completa. Segredos ficam em variáveis de ambiente e não em arquivos versionados.
 
-Valores são `Decimal` (PostgreSQL `DECIMAL`, precisão e escala definidas explicitamente), nunca float/double. Receita/despesa é sinalizada por tipo e agregada como valor positivo/negativo na leitura. Movimentação confirmada é contabilizada na data financeira; ocorrências pendentes ou ignoradas não alteram saldo. “Saldo do período” significa receitas confirmadas menos despesas confirmadas no intervalo. “Saldo acumulado” significa saldo de abertura configurado (inicialmente zero, sujeito à decisão de produto) mais todos os lançamentos confirmados até o fim do período. Ajustes retroativos recalculam agregações a partir da fonte de verdade.
+## Auditoria
 
-Datas de movimentação/vencimento são dias civis (PostgreSQL `DATE`), não timestamps convertidos entre fusos. Auditoria (`createdAt`, `updatedAt`) é instante UTC. Recorrência mensal ancorada na data originalmente escolhida: se o dia não existir em um mês, ocorre no último dia daquele mês, e a âncora não deriva do dia ajustado.
+`AuditLog` guarda ações financeiras e operacionais relevantes com núcleo, autor, módulo, tipo de ação, instante e snapshots opcionais antes/depois. Movimentações, categorias, recorrências e fechamento gravam eventos junto à mutação de domínio. O módulo `/history` filtra período no servidor e só permite leitura ao papel `OWNER`.
 
-## Recorrências
+Os snapshots guardam valores monetários como strings decimais e não copiam observações livres. Login e sessões não são registrados na auditoria. Uma migration remove entradas de login anteriores e retira essa ação do enum. Eventos não possuem fluxo de edição na aplicação e as FKs `RESTRICT` protegem sua retenção.
 
-Separar regra (Recurrence), ocorrência (RecurrenceOccurrence) e transação confirmada (Transaction). Uma ocorrência guarda a data programada, status e valor sugerido editável; confirmar preserva seu valor efetivo e cria uma única transação ligada a ela. O valor sugerido para nova ocorrência é o valor da ocorrência mais recente efetivamente confirmada; se não houver, usar o valor padrão da programação. Alterar sugestão não altera ocorrências anteriores nem a programação implicitamente.
+## Experiência visual
 
-Geração limitada a um horizonte configurado pode ocorrer sob demanda e/ou por cron Vercel. O processo deve ser repetível: constraint única no banco e operação de inserção segura contra concorrência; cron não é garantia de execução exatamente uma vez. Sem timers locais ou estado em memória como fonte de verdade.
+Interface em pt-BR, mobile-first e com tema claro/escuro persistente. A marca usa identidade retrofuturista violeta com detalhes ciano e magenta. O dashboard concentra resumo mensal, gráfico e atividade; a mudança de mês usa o seletor junto ao título. Ações frequentes ficam no menu flutuante, enquanto a criação abre modais. Movimentações recentes carregam cinco itens de início e paginam em uma área rolável conforme a pessoa avança.
 
-## Autenticação — decisão proposta
+Preferência por movimento reduzido é respeitada em animações. Foco visível, navegação por teclado e textos acessíveis são considerados nos controles interativos.
 
-Adotar **Better Auth com email/senha, persistência PostgreSQL via Prisma, sessões persistidas e integração Next.js**, condicionado à verificação de maturidade, compatibilidade e manutenção na Fase 1. A documentação oficial descreve email/senha e adaptador Prisma; Auth.js Credentials foi comparado, mas sua documentação informa que Credentials não persiste usuários por padrão e exige gerir a lógica de credenciais. Isso torna Better Auth o encaixe inicial mais direto, sem dispensar revisão de segurança.
+## Migrations e operação
 
-Habilitar verificação de email e recuperação por token de uso único com expiração; serviço de email e domínio ainda precisam ser definidos. Cookies de sessão HttpOnly, Secure em produção e SameSite apropriado. Limitar tentativas. Hash de senha gerido pela biblioteca com configuração atual recomendada. Middleware pode melhorar navegação, mas não substitui autorização dentro de cada caso de uso. Cadastro de novo núcleo e convite do segundo membro exigem fluxo de convite de uso único e controle de concorrência para limite inicial de dois membros.
+`prisma/migrations` registra a evolução do schema. Use `npm run db:migrate` em desenvolvimento e `npm run db:deploy` para aplicar migrations versionadas em ambientes publicados. Não use `prisma db push` em produção. Configure pooling para serverless e mantenha `TEST_DATABASE_URL` apontando para um banco descartável separado.
 
-Referências consultadas: [Better Auth — database](https://better-auth.com/docs/concepts/database), [Better Auth — Prisma/Next.js (Prisma)](https://www.prisma.io/docs/guides/authentication/better-auth/nextjs), [Auth.js — Credentials](https://authjs.dev/getting-started/authentication/credentials).
-
-## Decisões e questões para confirmar antes da Fase 1
-
-1. A Fase 1 modela `HouseholdMember` desde o início, embora cada pessoa só possa pertencer a um household e cada household aceite no máximo duas pessoas.
-2. Saldo inicial é zero; não há importação de extratos nesta primeira versão.
-3. Transação confirmada é o lançamento realizado/contabilizado; ocorrência programada é previsão, não passivo confirmado.
-4. Definir provedor de email e PostgreSQL com pooling compatível com Vercel antes de ativar cadastro/recuperação.
-5. Escolher entre Prisma Accelerate/pooling do provedor ou pooler apropriado após selecionar o banco; reutilizar cliente Prisma por instância e limitar conexões.
-6. Cron Vercel é auxiliar à geração idempotente; operações precisam permanecer corretas se o cron atrasar, repetir ou falhar.
-
-## Riscos técnicos
-
-- Isolamento multi-tenant pode falhar em uma consulta esquecida; centralizar escopo e reforçar com FKs/chaves compostas, testes negativos e revisão de cada caso de uso.
-- Corridas de convite e criação de ocorrências; proteger com constraints e transações/estratégia de retry.
-- Pool de conexões serverless; usar pooling externo e observar conexões/latência.
-- Regras de datas mensais e fusos; persistir data civil e testar fim de mês/ano bissexto.
-- Email transacional e recuperação dependem de serviço externo, DNS e entrega.
-- Agregações do dashboard podem degradar com histórico; índices e consultas agregadas simples primeiro, medir antes de cache.
+As decisões de domínio e segurança estão registradas em [`docs/adr/`](adr/).

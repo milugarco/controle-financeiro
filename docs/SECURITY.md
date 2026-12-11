@@ -11,6 +11,9 @@
 - Cabeçalhos incluem CSP, `X-Content-Type-Options`, `Referrer-Policy`, proteção contra frames, `Permissions-Policy` e HSTS em produção.
 - A CSP restringe origens a `self`, desativa objetos e limita formulários e frames. Para compatibilidade com a renderização atual do Next.js, `script-src` e `style-src` permitem inline; isso reduz a proteção contra XSS em comparação com uma CSP por nonce e permanece como melhoria para a etapa de release.
 - O email é enviado por SMTP com TLS obrigatório, salvo SMTPS na porta 465. Senhas, tokens e valores financeiros não são escritos pela aplicação em logs operacionais.
+- A trilha `AuditLog` registra alterações financeiras e administrativas necessárias à prestação de contas, com acesso apenas ao dono do núcleo. Snapshots podem conter valores financeiros e são dados sensíveis protegidos por autorização no servidor.
+- Eventos de login e sessão não são registrados na trilha de auditoria. A migration `20261211170000_remove_login_audit` remove eventos de autenticação antigos dessa trilha; sessões do Better Auth continuam armazenadas no banco conforme o modelo de autenticação.
+- A auditoria não copia observações livres, senhas, tokens, IPs ou user agents. Logs operacionais não devem incluir dados pessoais, credenciais ou valores financeiros.
 
 ## Itens que ainda dependem do ambiente de produção
 
@@ -19,6 +22,7 @@
 - Verificar rate limiting compartilhado para múltiplas instâncias, TLS do provedor, rotação de segredos e privilégios de banco.
 - Revisar revogação de todas as sessões após troca de senha e executar um teste de segurança do deploy.
 - Avaliar uma CSP por nonce com renderização dinâmica e medir o impacto de desempenho antes de adotá-la.
+- Definir política operacional de retenção, backup e restauração para `AuditLog`, incluindo os requisitos de exclusão de usuário e núcleo.
 
 ## Revisão antes de release
 

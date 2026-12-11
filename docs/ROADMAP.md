@@ -45,6 +45,7 @@ Next.js App Router, TypeScript strict, Tailwind, Prisma/PostgreSQL, migrations, 
 - [x] Gerar ocorrencias repetivelmente com lock de linha, horizonte limitado e chave unica por data.
 - [x] Confirmar com valor sugerido ou variavel; criacao da transacao e confirmacao atomicas.
 - [x] Ignorar ocorrencias sem criar transacao; pausar, retomar e encerrar programacoes.
+- [x] Editar programacoes sem remover o historico de ocorrencias confirmadas/ignoradas.
 - [x] Preservar historico confirmado e ignorado.
 - [x] Aplicar constraints e indice da agenda na migration PostgreSQL.
 - [x] Testes unitarios de calendario, integracao de retry/concorrencia e E2E do fluxo.
@@ -56,7 +57,7 @@ Next.js App Router, TypeScript strict, Tailwind, Prisma/PostgreSQL, migrations, 
 - [x] Indicadores mensais de receitas, despesas e resultado liquido.
 - [x] Filtro por mes com limites de datas civis e navegacao entre meses.
 - [x] Grafico semanal de entradas e saidas, responsivo e acessivel.
-- [x] Historico recente limitado a oito lancamentos nao estornados.
+- [x] Movimentacoes recentes carregadas em paginas de cinco, com rolagem infinita em uma area propria.
 - [x] Agregacao PostgreSQL escopada ao household e calculada com Decimal.
 - [x] Ocorrencias pendentes/ignoradas e lancamentos estornados excluidos dos totais.
 - [x] Testes unitarios de aritmetica Decimal/buckets e integracao PostgreSQL comparando os agregados com dados-base.
@@ -72,11 +73,20 @@ Next.js App Router, TypeScript strict, Tailwind, Prisma/PostgreSQL, migrations, 
 - [x] Exigir HTTPS, TLS PostgreSQL e SMTP completo em producao.
 - [x] Corrigir textos corrompidos e revisar navegacao mobile, foco visivel, alvos de toque e filtros em telas estreitas.
 - [x] Concentrar atalhos no dashboard e criar movimentacoes/categorias em modais sem trocar de pagina.
+- [x] Adicionar tema claro/escuro persistente, simbolo vetorial da marca e tokens visuais para todas as telas.
+- [x] Aplicar identidade visual retrofuturista violeta a landing page, autenticacao e dashboard; menu flutuante de acoes e seletor mensal no dashboard.
+- [x] Adicionar fechamento mensal atomico e idempotente; saldo positivo vira receita e saldo negativo vira despesa no mes seguinte.
+- [x] Bloquear alteracoes em periodos fechados e impedir fechamento com recorrencias pendentes ou ainda nao geradas.
+- [x] Cobrir regras financeiras de fechamento com testes unitarios e cenarios de integracao PostgreSQL.
 - [x] Typecheck, lint e testes unitarios: 15 testes aprovados. Build de producao aprovado com variaveis HTTPS/SMTP de verificacao.
-- [ ] Reexecutar integracao PostgreSQL com TEST_DATABASE_URL isolada. A tentativa com DATABASE_URL atual retornou EACCES ao gravar registros.
-- [ ] Executar E2E apos liberar o banco de testes.
-- [ ] Medir latencia das consultas e rotas com o banco de teste, separando tempo de desenvolvimento/build do tempo de producao.
-- [ ] Executar auditoria npm quando o registry estiver acessivel.
+- [x] Reexecutar integracao PostgreSQL com TEST_DATABASE_URL isolada. A tentativa com DATABASE_URL atual retornou EACCES ao gravar registros.
+- [x] Executar E2E apos liberar o banco de testes.
+- [x] Medir latencia das consultas e rotas com o banco de teste, separando tempo de desenvolvimento/build do tempo de producao.
+- [x] Executar auditoria npm quando o registry estiver acessivel.
+- [x] Implementar historico de auditoria por nucleo para operacoes financeiras, categorias, recorrencias e fechamento mensal; leitura exclusiva do dono.
+- [x] Registrar autor, acao, modulo, instante e snapshots antes/depois; login e sessoes nao sao eventos de auditoria.
+- [x] Adicionar migration que remove eventos de login salvos e retira essa acao do enum.
+- [ ] Executar os testes de integracao da auditoria com `TEST_DATABASE_URL` isolada.
 
 **Aceite:** sem falha critica conhecida; testes de integracao e E2E aprovados para fluxos criticos e autorizacao; dependencias auditadas. A fase nao deve ser marcada concluida antes desses itens.
 

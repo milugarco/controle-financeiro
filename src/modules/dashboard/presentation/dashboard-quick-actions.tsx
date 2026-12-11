@@ -81,30 +81,56 @@ function CategoryModalForm({ onDone, onSaved }: { onDone: () => void; onSaved: (
   </form>;
 }
 
-export function DashboardQuickActions({ categories, today, initialModal }: { categories: Category[]; today: string; initialModal?: "transaction" | "category" }) {
+export function DashboardQuickActions({ categories, today, month, initialModal }: { categories: Category[]; today: string; month: string; initialModal?: "transaction" | "category" }) {
   const [modal, setModal] = useState<"transaction" | "category" | null>(initialModal ?? null);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [returnToTransaction, setReturnToTransaction] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!menuRef.current?.contains(event.target as Node)) setMenuOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+        triggerRef.current?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [menuOpen]);
   const closeModal = () => setModal(null);
   const openCategoryForTransaction = () => {
+    setMenuOpen(false);
     setReturnToTransaction(true);
     setModal("category");
   };
+  const openTransaction = () => { setMenuOpen(false); setModal("transaction"); };
+  const openCategory = () => { setMenuOpen(false); setModal("category"); };
   const categorySaved = () => {
     setModal(returnToTransaction ? "transaction" : null);
     setReturnToTransaction(false);
   };
 
   return <>
-    <section className="quick-section" aria-labelledby="quick-actions-title">
-      <div className="section-heading"><div><p className="eyebrow">Atalhos</p><h2 className="section-title" id="quick-actions-title">O que você precisa fazer?</h2></div></div>
-      <div className="quick-actions-grid">
-        <button type="button" className="quick-action primary-quick" onClick={() => setModal("transaction")}><span className="quick-icon" aria-hidden="true">＋</span><span><strong>Nova movimentação</strong><small>Adicionar receita ou despesa</small></span></button>
-        <button type="button" className="quick-action" onClick={() => setModal("category")}><span className="quick-icon" aria-hidden="true">▦</span><span><strong>Nova categoria</strong><small>Organizar lançamentos</small></span></button>
-        <Link className="quick-action" href="/transactions"><span className="quick-icon" aria-hidden="true">↗</span><span><strong>Movimentações</strong><small>Consultar e filtrar histórico</small></span></Link>
-        <Link className="quick-action" href="/recurrences"><span className="quick-icon" aria-hidden="true">⟳</span><span><strong>Programações</strong><small>Ver contas recorrentes</small></span></Link>
-        <Link className="quick-action" href="/categories"><span className="quick-icon" aria-hidden="true">☷</span><span><strong>Categorias</strong><small>Gerenciar categorias</small></span></Link>
-      </div>
-    </section>
+    <div className={`quick-menu-root ${menuOpen ? "is-open" : ""}`} ref={menuRef}>
+      <nav className="quick-menu-panel" id="dashboard-quick-menu" aria-label="Ações rápidas" hidden={!menuOpen}>
+        <button type="button" className="quick-menu-item" onClick={openTransaction}><span className="quick-menu-icon quick-menu-primary">＋</span><span><strong>Nova movimentação</strong><small>Adicionar receita ou despesa</small></span></button>
+        <button type="button" className="quick-menu-item" onClick={openCategory}><span className="quick-menu-icon">▦</span><span><strong>Nova categoria</strong><small>Organizar lançamentos</small></span></button>
+        <Link className="quick-menu-item" href="/transactions" onClick={() => setMenuOpen(false)}><span className="quick-menu-icon">↗</span><span><strong>Movimentações</strong><small>Consultar e filtrar histórico</small></span></Link>
+        <Link className="quick-menu-item" href={`/recurrences?month=${month}`} onClick={() => setMenuOpen(false)}><span className="quick-menu-icon">⟳</span><span><strong>Programações</strong><small>Ver contas recorrentes</small></span></Link>
+        <Link className="quick-menu-item" href="/categories" onClick={() => setMenuOpen(false)}><span className="quick-menu-icon">☷</span><span><strong>Categorias</strong><small>Gerenciar categorias</small></span></Link>
+      </nav>
+      <button ref={triggerRef} type="button" className="quick-menu-trigger" aria-expanded={menuOpen} aria-controls="dashboard-quick-menu" aria-label={menuOpen ? "Fechar ações rápidas" : "Abrir ações rápidas"} title={menuOpen ? "Fechar ações rápidas" : "Ações rápidas"} onClick={() => setMenuOpen((open) => !open)}>
+        <span className="quick-menu-trigger-glyph" aria-hidden="true">{menuOpen ? "×" : "＋"}</span>
+      </button>
+    </div>
     {modal === "transaction" && <Modal title="Nova movimentação" onClose={closeModal}><TransactionModalForm categories={categories} today={today} onDone={closeModal} onAddCategory={openCategoryForTransaction} /></Modal>}
     {modal === "category" && <Modal title="Nova categoria" onClose={closeModal}><CategoryModalForm onDone={closeModal} onSaved={categorySaved} /></Modal>}
   </>;

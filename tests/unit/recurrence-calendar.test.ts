@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nextOccurrenceDate } from "@/modules/recurrences/domain/calendar";
+import { firstOccurrenceOnOrAfter, nextOccurrenceDate } from "@/modules/recurrences/domain/calendar";
 
 describe("recurrence calendar", () => {
   it("advances daily, weekly, and custom intervals as civil days", () => {
@@ -18,5 +18,11 @@ describe("recurrence calendar", () => {
     expect(nextOccurrenceDate("2025-02-29", "DAILY", null, null)).toBeNull();
     expect(nextOccurrenceDate("2025-01-01", "CUSTOM", null, null)).toBeNull();
     expect(nextOccurrenceDate("2025-01-01", "MONTHLY", null, null)).toBeNull();
+  });
+
+  it("finds the next scheduled date on or after the edit date", () => {
+    expect(firstOccurrenceOnOrAfter("2026-12-01", "2026-12-11", "DAILY", null, null)).toBe("2026-12-11");
+    expect(firstOccurrenceOnOrAfter("2026-12-01", "2026-12-11", "WEEKLY", null, null)).toBe("2026-12-15");
+    expect(firstOccurrenceOnOrAfter("2025-01-31", "2025-03-01", "MONTHLY", null, 31)).toBe("2025-03-31");
   });
 });

@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import { ThemeToggle } from "@/components/theme-provider";
 import Link from "next/link";
 import { authClient } from "@/lib/auth-client";
 
@@ -18,7 +19,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
   }
 
   return <main className="shell">
-    <header className="topbar"><Link className="brand" href="/">finanças<span>a dois</span></Link></header>
+    <header className="topbar"><Link className="brand" href="/">finanças<span>a dois</span></Link><ThemeToggle /></header>
     <section className="card form-card"><div className="eyebrow">Recuperação de acesso</div><h1 style={{ fontSize: 32 }}>Escolha uma nova senha</h1>
       {!token ? <p className="form-error">Link ausente. Solicite uma nova redefinição.</p> : <form onSubmit={submit}>
         <div className="field"><label htmlFor="password">Nova senha</label><input id="password" name="password" type="password" autoComplete="new-password" minLength={8} maxLength={128} required /></div>

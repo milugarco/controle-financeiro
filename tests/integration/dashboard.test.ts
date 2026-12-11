@@ -54,8 +54,8 @@ describe("household dashboard aggregation", () => {
 
     const data = await getDashboardData(householdId, "2026-06");
     expect(data.summary).toMatchObject({ income: "500.25", expense: "99.99", balance: "400.26" });
-    expect(data.recent.map((item) => item.description)).toContain("June income");
-    expect(data.recent.map((item) => item.description)).not.toContain("Voided income");
+    expect(data.recent.items.map((item) => item.description)).toContain("June income");
+    expect(data.recent.items.map((item) => item.description)).not.toContain("Voided income");
     expect(data.summary.weeks[0]?.income).toBe("500.25");
     expect(data.summary.weeks[4]?.expense).toBe("99.99");
   });

@@ -45,3 +45,32 @@ export function nextOccurrenceDate(
   const day = Math.min(monthlyAnchorDay, firstOfFollowingMonth.getUTCDate());
   return fromParts(nextYear, nextMonthIndex, day);
 }
+
+export function firstOccurrenceOnOrAfter(
+  startsOn: string,
+  earliest: string,
+  frequency: RecurrenceFrequency,
+  intervalDays: number | null,
+  monthlyAnchorDay: number | null
+): string | null {
+  if (!parseCivilDate(startsOn) || !parseCivilDate(earliest)) return null;
+  if (startsOn >= earliest) return startsOn;
+
+  if (frequency === "DAILY" || frequency === "WEEKLY" || frequency === "CUSTOM") {
+    const daysPerOccurrence = frequency === "DAILY" ? 1 : frequency === "WEEKLY" ? 7 : intervalDays;
+    if (!daysPerOccurrence || daysPerOccurrence < 1 || daysPerOccurrence > (frequency === "CUSTOM" ? 365 : 7)) return null;
+    const startTime = new Date(`${startsOn}T00:00:00.000Z`).getTime();
+    const targetTime = new Date(`${earliest}T00:00:00.000Z`).getTime();
+    const daysApart = Math.floor((targetTime - startTime) / 86_400_000);
+    const steps = Math.ceil(daysApart / daysPerOccurrence);
+    return addCivilDays(startsOn, steps * daysPerOccurrence);
+  }
+
+  let occurrence = startsOn;
+  for (let count = 0; count < 120_000 && occurrence < earliest; count += 1) {
+    const next = nextOccurrenceDate(occurrence, frequency, intervalDays, monthlyAnchorDay);
+    if (!next) return null;
+    occurrence = next;
+  }
+  return occurrence >= earliest ? occurrence : null;
+}

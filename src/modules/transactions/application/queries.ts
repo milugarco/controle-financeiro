@@ -4,7 +4,7 @@ import type { FinancialType } from "@/generated/prisma/enums";
 
 export async function listCategories(householdId: string) {
   return prisma.category.findMany({
-    where: { householdId },
+    where: { householdId, isSystem: false },
     orderBy: [{ isActive: "desc" }, { type: "asc" }, { normalizedName: "asc" }],
     select: { id: true, name: true, type: true, isActive: true }
   });
@@ -28,7 +28,7 @@ export async function listTransactions(input: {
     ...(input.cursor ? { skip: 1, cursor: { id: input.cursor } } : {}),
     select: {
       id: true, description: true, amount: true, type: true, occurredOn: true,
-      category: { select: { name: true } }, voidedAt: true, voidReason: true
+      category: { select: { name: true } }, voidedAt: true, voidReason: true, monthCloseId: true
     }
   });
   const hasMore = rows.length > 50;
@@ -39,7 +39,7 @@ export async function listTransactions(input: {
 export async function getTransaction(householdId: string, id: string) {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   const row = await prisma.transaction.findFirst({
-    where: { id, householdId, voidedAt: null },
+    where: { id, householdId, voidedAt: null, monthCloseId: null },
     select: { id: true, description: true, amount: true, type: true, occurredOn: true, notes: true, categoryId: true }
   });
   return row ? { ...row, amount: row.amount.toFixed(2), date: row.occurredOn.toISOString().slice(0, 10) } : null;

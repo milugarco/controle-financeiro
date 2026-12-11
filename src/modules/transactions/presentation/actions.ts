@@ -12,16 +12,16 @@ async function householdContext() {
 }
 
 export async function categoryAction(formData: FormData) {
-  const { householdId } = await householdContext();
-  const result = await saveCategory(householdId, formData);
+  const { householdId, userId } = await householdContext();
+  const result = await saveCategory(householdId, userId, formData);
   revalidatePath("/categories");
   redirect(`/categories?result=${result}`);
 }
 
 export async function categoryActiveAction(formData: FormData) {
-  const { householdId } = await householdContext();
+  const { householdId, userId } = await householdContext();
   const id = String(formData.get("id") ?? ""); const active = formData.get("active") === "true";
-  const result = await setCategoryActive(householdId, id, active);
+  const result = await setCategoryActive(householdId, userId, id, active);
   revalidatePath("/categories");
   redirect(`/categories?result=${result ? "saved" : "missing"}`);
 }
@@ -37,5 +37,5 @@ export async function voidTransactionAction(formData: FormData) {
   const { householdId, userId } = await householdContext();
   const result = await voidTransaction(householdId, userId, String(formData.get("id") ?? ""), String(formData.get("reason") ?? ""));
   revalidatePath("/transactions"); revalidatePath("/dashboard");
-  redirect(`/transactions?result=${result ? "voided" : "invalid"}`);
+  redirect(`/transactions?result=${result}`);
 }

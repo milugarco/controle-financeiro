@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import { ThemeToggle } from "@/components/theme-provider";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { authClient } from "@/lib/auth-client";
@@ -84,7 +85,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   }
 
   return <main className="shell">
-    <header className="topbar"><Link className="brand" href="/">{"finan\u00e7as"}<span>a dois</span></Link><Link className="muted" href={isRegister ? "/login" : "/register"}>{isRegister ? "Entrar" : "Criar conta"}</Link></header>
+    <header className="topbar"><Link className="brand" href="/">{"finan\u00e7as"}<span>a dois</span></Link><ThemeToggle /></header>
     <section className="card form-card">
       <div className="eyebrow">Conta segura</div>
       <h1 style={{ fontSize: 32 }}>{isRegister ? "Comece por voc\u00ea" : "Que bom ter voc\u00ea de volta"}</h1>
@@ -100,7 +101,8 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
       {pendingEmail && <button className="muted" type="button" onClick={resendVerification} disabled={resending} style={{ display: "block", marginTop: 16, padding: 0, border: 0, background: "transparent", cursor: "pointer" }}>
         {resending ? "Enviando..." : copy.resendButton}
       </button>}
-      {!isRegister && <Link className="muted" style={{ display: "inline-block", marginTop: 15, fontSize: 14 }} href="/forgot-password">Esqueci minha senha</Link>}
+      {!isRegister && <nav className="auth-footer-links" aria-label="Opções da conta"><Link className="muted" href="/forgot-password">Esqueci minha senha</Link><Link className="muted" href="/register">Criar conta</Link></nav>}
+      {isRegister && <nav className="auth-footer-links" aria-label="Opções da conta"><span className="muted">Já tem uma conta?</span><Link className="muted" href="/login">Entrar</Link></nav>}
     </section>
   </main>;
 }

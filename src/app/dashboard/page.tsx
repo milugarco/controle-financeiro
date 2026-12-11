@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { SignOutButton } from "@/modules/auth/presentation/sign-out-button";
 import { ThemeToggle } from "@/components/theme-provider";
+import { BrandLogo } from "@/components/brand-logo";
 import { InviteForm } from "@/modules/households/presentation/setup-forms";
 import { getDashboardData, normalizeDashboardMonth } from "@/modules/dashboard/application/queries";
 import { DashboardQuickActions } from "@/modules/dashboard/presentation/dashboard-quick-actions";
@@ -49,7 +50,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
   return <main className="shell">
     <header className="topbar dashboard-topbar">
-      <Link className="brand" href="/dashboard">Finanças<span>a dois</span></Link>
+      <BrandLogo href="/dashboard" />
       <div className="header-actions"><span className="household-name">{current.membership.household.name}</span>{current.membership.role === "OWNER" && <Link href="/history">Histórico</Link>}<ThemeToggle /><SignOutButton /></div>
     </header>
     <section className="page dashboard-page">
@@ -59,7 +60,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         <div className="dashboard-month-control"><Link className="month-step" aria-label="Mês anterior" href={`/dashboard?month=${adjacentMonth(month, -1)}`}><span aria-hidden="true">‹</span></Link><MonthPicker month={month} label={monthTitle} /><Link className="month-step" aria-label="Próximo mês" href={`/dashboard?month=${adjacentMonth(month, 1)}`}><span aria-hidden="true">›</span></Link></div>
       </div>
 
-      <DashboardQuickActions categories={categories} today={currentCivilDate()} month={month} initialModal={params.modal === "transaction" || params.modal === "category" ? params.modal : undefined} />
+      <DashboardQuickActions categories={categories} today={currentCivilDate()} month={month} isOwner={current.membership.role === "OWNER"} initialModal={params.modal === "transaction" || params.modal === "category" ? params.modal : undefined} />
 
       <section className="dashboard-overview card" aria-labelledby="overview-title">
         <div className="overview-heading"><div><span className="preview-kicker">RESUMO FINANCEIRO</span><h2 id="overview-title">Visão do núcleo</h2></div><span className="overview-month-chip">{monthTitle}</span></div>
@@ -87,12 +88,5 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
       <RecentTransactions key={data.recent.items.map((item) => item.id).join(":")} initialItems={data.recent.items} initialCursor={data.recent.nextCursor} />
       {current.membership.role === "OWNER" && <section className="card invite-card dashboard-invite-card"><div><p className="eyebrow">Espaço compartilhado</p><h2>Compartilhe seu núcleo</h2><p className="muted">Gere um convite para a outra pessoa participar do núcleo financeiro.</p></div><InviteForm /></section>}
     </section>
-    <nav className="nav-mobile" aria-label="Navegação principal">
-      <Link href="/dashboard" aria-current="page"><span aria-hidden="true">⌂</span>Início</Link>
-      <Link href="/transactions"><span aria-hidden="true">↗</span>Movimentações</Link>
-      <Link href={`/recurrences?month=${month}`}><span aria-hidden="true">⟳</span>Programadas</Link>
-      <Link href="/categories"><span aria-hidden="true">☷</span>Categorias</Link>
-      {current.membership.role === "OWNER" && <Link href="/history"><span aria-hidden="true">◷</span>Histórico</Link>}
-    </nav>
   </main>;
 }

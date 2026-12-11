@@ -5,6 +5,7 @@ import { listCategories, listTransactions } from "@/modules/transactions/applica
 import { voidTransactionAction } from "@/modules/transactions/presentation/actions";
 import { SignOutButton } from "@/modules/auth/presentation/sign-out-button";
 import { ThemeToggle } from "@/components/theme-provider";
+import { BrandLogo } from "@/components/brand-logo";
 import { parseCivilDate } from "@/modules/transactions/domain/financial-input";
 
 type Search = { q?: string; type?: string; category?: string; from?: string; to?: string; voided?: string; cursor?: string; result?: string };
@@ -35,7 +36,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
   if (params.from) next.set("from", params.from); if (params.to) next.set("to", params.to);
   if (params.voided === "true") next.set("voided", "true");
   if (page.nextCursor) next.set("cursor", page.nextCursor);
-  return <main className="shell"><header className="topbar"><Link className="brand" href="/dashboard">finanças<span>a dois</span></Link><div className="header-actions"><Link href="/categories">Categorias</Link>{current.membership.role === "OWNER" && <Link href="/history">Histórico</Link>}<ThemeToggle /><SignOutButton /></div></header>
+  return <main className="shell"><header className="topbar"><BrandLogo href="/dashboard" /><div className="header-actions"><Link href="/categories">Categorias</Link>{current.membership.role === "OWNER" && <Link href="/history">Histórico</Link>}<ThemeToggle /><SignOutButton /></div></header>
     <section className="page"><div className="page-heading"><div><div className="eyebrow">Histórico financeiro</div><h1>Movimentações</h1><p className="muted">Lançamentos recentes do espaço compartilhado.</p></div><Link className="button" href="/dashboard?modal=transaction">Novo lançamento</Link></div>
       {params.result && resultText[params.result] && <p className={params.result === "saved" || params.result === "voided" ? "notice-success" : "form-error"}>{resultText[params.result]}</p>}
       <form className="card filters" method="get"><label className="field">Busca<input name="q" maxLength={80} defaultValue={query} placeholder="Descrição" /></label><label className="field">Tipo<select name="type" defaultValue={type ?? ""}><option value="">Todos</option><option value="INCOME">Receita</option><option value="EXPENSE">Despesa</option></select></label><label className="field">Categoria<select name="category" defaultValue={categoryId ?? ""}><option value="">Todas</option>{categories.filter((c) => c.isActive).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label><label className="field">De<input type="date" name="from" defaultValue={from ? params.from : ""} /></label><label className="field">Até<input type="date" name="to" defaultValue={to ? params.to : ""} /></label><label className="check-field"><input type="checkbox" name="voided" value="true" defaultChecked={params.voided === "true"} /> Incluir estornadas</label><button className="button secondary">Filtrar</button></form>

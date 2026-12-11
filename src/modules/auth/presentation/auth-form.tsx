@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { ThemeToggle } from "@/components/theme-provider";
+import { BrandLogo } from "@/components/brand-logo";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { authClient } from "@/lib/auth-client";
@@ -85,7 +86,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   }
 
   return <main className="shell">
-    <header className="topbar"><Link className="brand" href="/">{"finan\u00e7as"}<span>a dois</span></Link><ThemeToggle /></header>
+    <header className="topbar"><BrandLogo /><ThemeToggle /></header>
     <section className="card form-card">
       <div className="eyebrow">Conta segura</div>
       <h1 style={{ fontSize: 32 }}>{isRegister ? "Comece por voc\u00ea" : "Que bom ter voc\u00ea de volta"}</h1>

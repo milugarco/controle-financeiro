@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ThemeToggle } from "@/components/theme-provider";
+import { BrandLogo } from "@/components/brand-logo";
 import { SignOutButton } from "@/modules/auth/presentation/sign-out-button";
 import { normalizeDashboardMonth } from "@/modules/dashboard/application/queries";
 import { requireMembership } from "@/modules/households/application/require-membership";
@@ -89,7 +90,7 @@ export default async function RecurrencesPage({ searchParams }: { searchParams: 
 
   return <main className="shell">
     <header className="topbar">
-      <Link className="brand" href="/dashboard">Finanças<span>a dois</span></Link>
+      <BrandLogo href="/dashboard" />
       <div className="header-actions"><Link href="/transactions">Movimentações</Link><Link href="/categories">Categorias</Link>{current.membership.role === "OWNER" && <Link href="/history">Histórico</Link>}<ThemeToggle /><SignOutButton /></div>
     </header>
 

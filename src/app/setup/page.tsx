@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { ThemeToggle } from "@/components/theme-provider";
+import { BrandLogo } from "@/components/brand-logo";
 import { requireMembership } from "@/modules/households/application/require-membership";
 import { AcceptInvitationForm, CreateHouseholdForm } from "@/modules/households/presentation/setup-forms";
 
@@ -9,7 +10,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
   if (current.membership) redirect("/dashboard");
   const { error } = await searchParams;
   return <main className="shell">
-    <header className="topbar"><div className="brand">finanças<span>a dois</span></div><ThemeToggle /></header>
+    <header className="topbar"><BrandLogo /><ThemeToggle /></header>
     <section className="page" style={{ maxWidth: 720 }}>
       <div className="eyebrow">Seu espaço compartilhado</div><h1>Vamos organizar o núcleo</h1>
       <p className="muted">Crie um núcleo e convide a outra pessoa, ou use o código de convite que ela compartilhou com você.</p>

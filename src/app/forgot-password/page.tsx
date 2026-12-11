@@ -2,7 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { ThemeToggle } from "@/components/theme-provider";
-import Link from "next/link";
+import { BrandLogo } from "@/components/brand-logo";
 import { authClient } from "@/lib/auth-client";
 
 export default function ForgotPasswordPage() {
@@ -19,7 +19,7 @@ export default function ForgotPasswordPage() {
   }
 
   return <main className="shell">
-    <header className="topbar"><Link className="brand" href="/">finanças<span>a dois</span></Link><ThemeToggle /></header>
+    <header className="topbar"><BrandLogo /><ThemeToggle /></header>
     <section className="card form-card">
       <div className="eyebrow">Recuperação de acesso</div><h1 style={{ fontSize: 32 }}>Redefinir senha</h1>
       <p className="muted">Informe o email da sua conta. Se ele estiver cadastrado, enviaremos um link temporário.</p>

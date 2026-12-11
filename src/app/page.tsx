@@ -1,10 +1,11 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { ThemeToggle } from "@/components/theme-provider";
+import { BrandLogo } from "@/components/brand-logo";
 
 export default function HomePage() {
   return <main className="shell">
-    <header className="topbar landing-topbar"><div className="brand">finanças<span>a dois</span></div><div className="landing-header-actions"><ThemeToggle /><Link className="button secondary" href="/login">Entrar</Link></div></header>
+    <header className="topbar landing-topbar"><BrandLogo /><div className="landing-header-actions"><ThemeToggle /><Link className="button secondary" href="/login">Entrar</Link></div></header>
     <section className="page landing-page">
       <div className="landing-layout"><div className="landing-hero">
         <div className="eyebrow">Organização compartilhada, decisões mais leves</div>

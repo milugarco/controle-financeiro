@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { ThemeToggle } from "@/components/theme-provider";
+import { BrandLogo } from "@/components/brand-logo";
 
 export default function EmailVerifiedPage() {
   return <main className="shell">
-    <header className="topbar"><Link className="brand" href="/">{"finan\u00e7as"}<span>a dois</span></Link><ThemeToggle /></header>
+    <header className="topbar"><BrandLogo /><ThemeToggle /></header>
     <section className="card form-card">
       <div className="eyebrow">Email confirmado</div>
       <h1 style={{ fontSize: 32 }}>{"Sua conta est\u00e1 pronta."}</h1>

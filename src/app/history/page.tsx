@@ -5,6 +5,7 @@ import { auditActionLabel, auditEntityLabel, auditFieldLabel, auditFieldValue, a
 import { currentCivilDate, parseCivilDate } from "@/modules/transactions/domain/financial-input";
 import { SignOutButton } from "@/modules/auth/presentation/sign-out-button";
 import { ThemeToggle } from "@/components/theme-provider";
+import { BrandLogo } from "@/components/brand-logo";
 
 type Search = { month?: string | string[]; from?: string | string[]; to?: string | string[]; cursor?: string | string[] };
 const single = (value?: string | string[]) => typeof value === "string" ? value : undefined;
@@ -40,7 +41,7 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
   const validRange = Boolean(parseCivilDate(from) && parseCivilDate(to) && (!fromParam || validFrom) && (!toParam || validTo) && from <= to);
   const toExclusiveDate = to === "9999-12-31" ? "9999-12-31" : new Date(Date.parse(`${to}T00:00:00Z`) + 86400000).toISOString().slice(0, 10);
   const page = validRange ? await listAuditEvents({ householdId: current.membership.householdId, from, toExclusive: toExclusiveDate, ...(cursorParam && /^[0-9a-f-]{36}$/i.test(cursorParam) ? { cursor: cursorParam } : {}) }) : { items: [], nextCursor: undefined };
-  return <main className="shell"><header className="topbar"><Link className="brand" href="/dashboard">Finanças<span>a dois</span></Link><div className="header-actions"><Link href="/dashboard">Painel</Link><ThemeToggle /><SignOutButton /></div></header>
+  return <main className="shell"><header className="topbar"><BrandLogo href="/dashboard" /><div className="header-actions"><Link href="/dashboard">Painel</Link><ThemeToggle /><SignOutButton /></div></header>
     <section className="page"><div className="eyebrow">Acesso do dono do núcleo</div><h1>Histórico de atividades</h1><p className="muted">Acompanhe alterações, movimentações e acessos ao núcleo financeiro.</p>
       <nav className="recurrence-month-picker" aria-label="Navegação do histórico por mês"><Link className="button secondary" aria-label="Mês anterior" href={`/history?month=${nextMonth(month, -1)}`}>‹</Link><strong>{monthLabel(month)}</strong><Link className="button secondary" aria-label="Próximo mês" href={`/history?month=${nextMonth(month, 1)}`}>›</Link></nav>
       <form className="card filters audit-filters" method="get"><input type="hidden" name="month" value={month} /><label className="field">De<input type="date" name="from" defaultValue={hasRange ? (validFrom ? from : "") : ""} /></label><label className="field">Até<input type="date" name="to" defaultValue={hasRange ? (validTo ? to : "") : ""} /></label><button className="button secondary">Buscar período</button>{hasRange && <Link className="text-action" href={`/history?month=${month}`}>Limpar período</Link>}</form>
